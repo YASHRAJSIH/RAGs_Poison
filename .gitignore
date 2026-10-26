@@ -1,0 +1,6 @@
+#Ignore all files with an extension
+*.log
+*.aux
+*.fdb_latexmk
+*.synctex.gz
+*.fls
