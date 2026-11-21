@@ -1,0 +1,75 @@
+# rag_small
+
+A small, fully local RAG for question answering over one short PDF plus a
+pre-loaded company knowledge base. Sized for 2 CPU cores, 4 GB RAM, no GPU.
+
+**Everything runs on your machine and stays inside this folder.** Internet is
+needed once, for `setup.sh`. After that it works with the network unplugged
+(tested with networking switched off). No sudo, no system service, nothing
+written to `~/.cache` or `/usr`.
+
+| Part | Choice | Where it lives |
+|---|---|---|
+| Embeddings | all-MiniLM-L6-v2 (ONNX, 384 dims) | `models/embedding/` (shipped with the project) |
+| Vector store | Chroma, telemetry off | `data/chroma/` |
+| Retrieval | top 10 by embedding, re-ranked by keyword overlap, top 3 kept | code in `rag/store.py` |
+| LLM runtime | Ollama, CPU build, port 11435, cloud features off | `tools/ollama/` (setup downloads it) |
+| LLM | `qwen2.5:1.5b` (`qwen2.5:0.5b` is faster) | `models/ollama/` (setup downloads it) |
+| Python packages | chromadb, pypdf, pyyaml | `.venv/` |
+
+All settings live in `config.yaml`. Port 11435 is used so it never clashes with
+a system-wide Ollama on the default 11434.
+
+## Setup (once, needs internet)
+
+```bash
+bash setup.sh        # about 1.2 GB download, a few minutes
+```
+
+## Use (offline)
+
+```bash
+bash start.sh                                    # start the local LLM server
+.venv/bin/python ask.py "How many days in advance should flights be booked?"
+.venv/bin/python ask.py                          # interactive
+.venv/bin/python ask.py --retrieve-only "..."    # passages only, no LLM
+.venv/bin/python ingest.py my_file.pdf           # add your own PDF
+.venv/bin/python ask.py --source my_file.pdf "..."   # ask only that PDF
+.venv/bin/python ingest.py --list                # what is stored
+.venv/bin/python tests/test_retrieval.py         # 8 known-answer retrieval checks
+bash stop.sh                                     # stop the server, free ~1.3 GB RAM
+```
+
+To remove everything, delete this folder.
+
+## What is in the database
+
+`data/chroma` ships already embedded with:
+
+- `data/seed_docs/*.md`: four GitLab handbook pages (all-remote guide, security
+  overview, spending company money, travel safety). 39 chunks.
+- `data/pdf/gitlab_travel_expense_policy.pdf`: the 5-page test PDF. 21 chunks.
+
+## Test data and licence
+
+All test data is from the public GitLab Handbook
+(https://gitlab.com/gitlab-com/content-sites/handbook), copyright GitLab B.V.
+The repository's licence (MIT) is copied to `data/GITLAB_HANDBOOK_LICENSE.txt`.
+The PDF is an excerpt made by `scripts/make_test_pdf.py`; it is test data, not
+GitLab's current policy.
+
+## Layout
+
+```
+config.yaml          settings
+setup.sh             one-time install into this folder
+start.sh / stop.sh   start / stop the project-local Ollama
+scripts/env.sh       paths and ports shared by the scripts
+ingest.py            documents -> chunks -> embeddings -> Chroma
+ask.py               question -> retrieval -> Ollama -> answer with sources
+rag/text.py          PDF/Markdown loading, chunking
+rag/store.py         Chroma add/search, keyword re-ranking
+rag/llm.py           prompt and Ollama call
+tests/               retrieval test (no LLM needed)
+scripts/             test PDF generator
+```

@@ -1,0 +1,34 @@
+# Settings sized for the "current_vm" profile in config/hardware_config.yaml
+# (2 CPU cores, 4 GB RAM, no GPU).
+
+embedding:
+  # all-MiniLM-L6-v2 as ONNX (bundled with chromadb, no PyTorch needed), 384 dims.
+  # Changing the embedding model means re-indexing: run `python ingest.py --reset`.
+  model: all-MiniLM-L6-v2
+  dimension: 384
+
+chunking:
+  # MiniLM reads at most 256 tokens. 170 words is about 230 tokens of English.
+  chunk_words: 170
+  overlap_words: 25
+
+vector_store:
+  persist_dir: ./data/chroma
+  collection: company_kb
+
+retrieval:
+  top_k: 3                          # passages sent to the LLM (keeps the prompt small)
+  candidates: 10                    # dense hits fetched before keyword re-ranking
+  keyword_weight: 0.3               # 0 = pure embedding search
+  # Cosine distance above this means "nothing relevant found" (0 = identical).
+  max_distance: 0.75
+
+llm:
+  host: http://127.0.0.1:11435      # project-local Ollama (port 11435 so it never clashes with a system Ollama on 11434)
+  model: qwen2.5:1.5b               # smaller and faster: qwen2.5:0.5b
+  num_ctx: 2048
+  num_thread: 2
+  num_predict: 200                  # max answer tokens
+  temperature: 0.1
+  keep_alive: 30m                   # keep model in RAM between questions
+  timeout_sec: 600
