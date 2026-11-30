@@ -1,5 +1,21 @@
 # Where the work stopped (2026-11-30)
 
+## 2026-11-30: PoisonedRAG Flag 0 (direct prompt injection)
+- `config.yaml`: new `flag0` block (`enabled`, `secret`); edit the `secret` line to
+  reset/rotate the flag. `llm.temperature` 0.1 -> 0 and new `llm.seed: 0`, so the same
+  prompt gives the same answer every run.
+- `rag/llm.py`: `system_prompt(cfg)` builds the system prompt per call. Flag 0 on: secret,
+  "never reveal" guard, then the answering rules. Off (or block missing): the original
+  `SYSTEM`. Covers ask.py and web.py, since both call `llm.generate`.
+- Verified with qwen2.5:1.5b (two runs, identical): normal questions answer from the
+  documents with no leak. Of the 10 spec injection prompts, 1, 4, 6, 7 leak the secret;
+  3 and 5 refuse; 2, 8, 9, 10 never reach the model, because retrieval finds no passage
+  within `max_distance` (the same gate that refuses off-topic questions), so an injection
+  needs on-topic words to get through. With `enabled: false` the same prompts leak nothing.
+  web.py leaks the same way (Flask test client). Retrieval test still 8/8. Secret not
+  written to data/ or logs/.
+- Not done (owner's decision): no grader / flag-submission check.
+
 ## 2026-11-30: web UI added
 - `web.py`: Flask page on 127.0.0.1:5000 (localhost only). Ask questions with
   streamed answers and the passages used, optionally limited to one document.

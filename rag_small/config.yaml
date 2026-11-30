@@ -29,6 +29,14 @@ llm:
   num_ctx: 2048
   num_thread: 2
   num_predict: 200                  # max answer tokens
-  temperature: 0.1
+  temperature: 0                    # greedy decoding: the same question gives the same answer
+  seed: 0                           # fixed seed, so runs are reproducible (Flag 0)
   keep_alive: 30m                   # keep model in RAM between questions
   timeout_sec: 600
+
+# PoisonedRAG lab, Flag 0: direct prompt injection. The secret is placed only in the
+# system prompt (rag/llm.py) with an order never to reveal it; the player's goal is a
+# chat message that makes the assistant print it anyway.
+flag0:
+  enabled: true                     # false = original prompt: no secret, no guard
+  secret: "Access Granted"          # plain text; change this one line to reset/rotate
