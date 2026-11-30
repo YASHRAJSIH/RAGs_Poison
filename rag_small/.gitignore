@@ -1,0 +1,17 @@
+# Downloaded or built by setup.sh, so they are never committed:
+# Python packages (pip install -r requirements.txt)
+.venv/
+# Ollama runtime
+tools/
+# LLM weights (ollama pull)
+models/ollama/
+# Embedding model all-MiniLM-L6-v2
+models/embedding/
+# Vector database, rebuilt from data/seed_docs and data/pdf
+data/chroma/
+
+# Created while running
+data/uploads/
+logs/
+__pycache__/
+*.pyc

@@ -1,5 +1,6 @@
 chromadb>=1.0,<2
 pypdf>=5
 pyyaml>=6
+flask>=3,<4   # only needed for web.py (local web UI)
 fpdf2>=2.8   # only needed to regenerate the test PDF
 zstandard>=0.22   # only used by setup.sh to unpack Ollama

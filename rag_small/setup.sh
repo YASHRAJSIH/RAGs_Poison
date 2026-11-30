@@ -23,8 +23,8 @@ echo "== 3/5 LLM $MODEL (models/ollama, about 1 GB)"
 bash start.sh
 "$OLLAMA" pull "$MODEL"
 
-echo "== 4/5 Check the embedding model is bundled (models/embedding)"
-test -f models/embedding/onnx/model.onnx || { echo "models/embedding/onnx missing: re-extract the archive"; exit 1; }
+echo "== 4/5 Embedding model all-MiniLM-L6-v2 (models/embedding, about 80 MB)"
+"$PY" -c "from rag.store import download_embedding_model; download_embedding_model()"
 
 echo "== 5/5 Vector database + retrieval test"
 "$PY" ingest.py --reset --seed
@@ -35,4 +35,5 @@ echo
 echo "Ready. From now on no internet is needed:"
 echo "  bash start.sh                     # start the local LLM server"
 echo "  .venv/bin/python ask.py           # ask questions"
+echo "  .venv/bin/python web.py           # or use the browser UI at http://127.0.0.1:5000"
 echo "  bash stop.sh                      # free the RAM when done"
