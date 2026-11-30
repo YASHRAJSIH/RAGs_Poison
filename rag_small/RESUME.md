@@ -1,4 +1,23 @@
-# Where the work stopped (2026-11-21)
+# Where the work stopped (2026-11-30)
+
+## 2026-11-30: web UI added
+- `web.py`: Flask page on 127.0.0.1:5000 (localhost only). Ask questions with
+  streamed answers and the passages used, optionally limited to one document.
+  Upload .pdf/.md/.txt (max 10 MB), saved to `data/uploads/` and embedded into Chroma.
+- `flask>=3,<4` added to requirements.txt (installed 3.1.3 in .venv).
+- Verified with the Flask test client and a live run: page renders, 5 docs / 60 chunks
+  listed, .txt upload embedded and answered correctly, .exe rejected,
+  flight-booking question answered right (14 / 21 days) in about 13 s at about 19 tok/s.
+  Test upload removed afterwards (DB back to 60 chunks). Retrieval test still 8/8.
+- Not tested: the "Cannot reach Ollama" error in the browser (Ollama was running).
+
+## 2026-11-30: install files out of git
+- `.gitignore` added: .venv/, tools/, models/ (ollama + embedding), data/chroma/,
+  data/uploads/, logs/, __pycache__/. A fresh clone needs `bash setup.sh` once.
+- models/embedding and data/chroma removed from git tracking (still on disk).
+- setup.sh step 4 now downloads the embedding model (`store.download_embedding_model`,
+  Chroma's SHA-256-checked downloader). Tested: files identical to the old copy,
+  no-op when already present.
 
 ## 2026-11-21: made fully local
 - Embedding model now ships in `models/embedding/` (was downloaded to ~/.cache).

@@ -13,7 +13,8 @@ from .text import load_pages, chunk_pages
 # Everything stays on this machine:
 #  - Chroma's anonymous usage telemetry (on by default) is switched off.
 #  - The embedding model is read from models/embedding/onnx inside the project,
-#    never from ~/.cache and never downloaded.
+#    never from ~/.cache. setup.sh downloads it there once; at run time it is
+#    never downloaded.
 EMBED_DIR = ROOT / "models" / "embedding"
 CHROMA_SETTINGS = Settings(anonymized_telemetry=False)
 
@@ -24,8 +25,18 @@ class LocalMiniLM(embedding_functions.ONNXMiniLM_L6_V2):
     def _download_model_if_not_exists(self):
         if not (EMBED_DIR / "onnx" / "model.onnx").exists():
             raise FileNotFoundError(
-                f"Embedding model missing at {EMBED_DIR / 'onnx'}. "
-                "It ships with the project; re-extract the archive.")
+                f"Embedding model missing at {EMBED_DIR / 'onnx'}. Run: bash setup.sh")
+
+
+def download_embedding_model():
+    """Fetch the embedding model into models/embedding. Used once by setup.sh.
+
+    Uses Chroma's own downloader, which checks the archive's SHA-256.
+    Does nothing if the model is already there.
+    """
+    ef = LocalMiniLM()
+    super(LocalMiniLM, ef)._download_model_if_not_exists()
+    (EMBED_DIR / ef.ARCHIVE_FILENAME).unlink(missing_ok=True)   # keep only the extracted files
 
 
 def _client(cfg):
