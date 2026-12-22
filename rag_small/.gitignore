@@ -15,3 +15,7 @@ data/uploads/
 logs/
 __pycache__/
 *.pyc
+
+deploy/flag2_secret.txt
+deploy/models/
+*.pt
