@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+
+  <remote  name="github"
+           fetch=".."/>
+           
+  <remote name="private"
+          fetch="ssh://git@github.com" />
+
+  <default remote="github"
+           sync-c="true"
+           sync-j="8" />
+  
+  <!-- Configuration files -->
+  <project path="configuration" name="SUASecLab/configuration" revision="refs/heads/main" remote="private" />
+
+  <!-- WorkAdventure -->
+  <project path="workadventure/workadventure" name="SUASecLab/workadventure" revision="refs/heads/from-v1.26.16" />
+  <project path="workadventure/admin" name="SUASecLab/workadventure-admin" revision="refs/heads/main" />
+  <project path="workadventure/maps" name="SUASecLab/maps" revision="refs/heads/main" />
+  <project path="workadventure/extensions" name="SUASecLab/workadventure_admin_extensions" revision="refs/heads/main" />
+  
+  <!-- SUASecLab / WorkAdventure plugins -->
+  <project path="plugins/cinema" name="SUASecLab/cinema" revision="refs/heads/main" />
+  <project path="plugins/components" name="SUASecLab/components" revision="refs/heads/main" />
+  <project path="plugins/sidecar" name="SUASecLab/sidecar" revision="refs/heads/main" />
+  <project path="plugins/websockify" name="SUASecLab/websockify-go" revision="refs/heads/main"/>
+  <project path="plugins/ctf" name="SUASecLab/ethical-hacking-ctf" revision="refs/heads/main" />
+  <project path="plugins/vm-control" name="SUASecLab/vm-control" revision="refs/heads/main" />
+  
+  <!-- virtual machines -->
+  <project path="virtual-machines" name="SUASecLab/virtual-machines" revision="refs/heads/main" />
+
+  <!-- games -->
+  <project path="external/games/chess" name="zeyu2001/chess-ai" revision="refs/heads/main" />
+  <project path="external/games/pacman" name="masonicGIT/pacman" revision="refs/heads/master" />
+  <project path="external/games/tetris" name="jakesgordon/javascript-tetris" revision="refs/heads/master" />
+</manifest>
