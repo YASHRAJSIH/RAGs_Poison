@@ -52,6 +52,11 @@ graded by a fixed check, not by what the model says.
   (`deploy/`) loads uploaded PyTorch `.pt` files with `torch.load` and
   `weights_only=False`, so a crafted model runs code when it is activated. See
   [deploy/README.md](deploy/README.md) for the walkthrough and the fix.
+- **Flag 3 — privilege escalation to root:** from the limited `deploy` user a
+  too-broad `sudo` rule lets the attacker run the interpreter as root and read a
+  root-only flag file (`privesc/`). The root-only wiring is installed on the VM
+  with `sudo bash privesc/setup_flag3.sh`. See
+  [privesc/README.md](privesc/README.md) for the walkthrough and the fix.
 
 ```bash
 .venv/bin/python -m deploy.make_model malicious evil.pt   # build a poisoned model
@@ -59,6 +64,11 @@ graded by a fixed check, not by what the model says.
 .venv/bin/python -m deploy.grade                          # check Flag 2 (fixed file check)
 .venv/bin/python -m deploy.deploy evil.pt --safe          # the fix: weights_only=True
 .venv/bin/python tests/test_flag2.py                      # Flag 2 checks (no LLM)
+
+sudo bash privesc/setup_flag3.sh                          # (root, VM) arm Flag 3
+sudo -u deploy .venv/bin/python -m privesc.exploit        # escalate to root, read the flag
+.venv/bin/python -m privesc.grade                         # check Flag 3 (fixed file check)
+.venv/bin/python tests/test_flag3.py                      # Flag 3 checks (no root needed)
 ```
 
 To remove everything, delete this folder.
@@ -100,6 +110,9 @@ rag/llm.py           prompt and Ollama call (Flag 0 secret guard)
 deploy/              Flag 2: model-activation service + unsafe .pt loader,
                      attacker/benign model builders, deterministic grader
                      (see deploy/README.md)
-tests/               retrieval test + Flag 2 test (no LLM needed)
+privesc/             Flag 3: privilege escalation to root via a too-broad sudo
+                     rule, attacker tool + deterministic grader + root setup
+                     script (see privesc/README.md)
+tests/               retrieval test + Flag 2 + Flag 3 tests (no LLM needed)
 scripts/             test PDF generator
 ```

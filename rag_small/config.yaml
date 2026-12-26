@@ -52,3 +52,19 @@ flag2:
   secret_path: ./deploy/flag2_secret.txt   # on the VM: owner deploy, mode 0400
   proof_path: ./data/uploads/flag2_proof.txt   # world-readable; attacker reads it back
   safe_load: false                 # true = the fix (weights_only=True); flag uncapturable
+
+# PoisonedRAG lab, Flag 3: privilege escalation from the deploy foothold to root.
+# Flag 2 leaves the attacker as the limited "deploy" user. The VM is then
+# misconfigured with a too-broad sudo rule (privesc/setup_flag3.sh, run as root by
+# the build script): deploy may run the project interpreter as root with NOPASSWD,
+# which is full root, so it can read the root-only flag file. Graded
+# deterministically (privesc/grade.py): captured only when that root-only flag is
+# copied to the proof path.
+flag3:
+  enabled: true
+  secret: "FLAG3{too_broad_sudo_rule_is_root}"   # token; change to reset/rotate
+  flag_path: /root/flag3.txt            # on the VM: owner root, mode 0400 (root-only)
+  proof_path: ./data/uploads/flag3_proof.txt   # world-readable; attacker reads it back
+  sudo_user: deploy                     # the low-priv foothold left by Flag 2
+  sudo_helper: ""                       # "" = the project venv python; the thing deploy may run as root
+  hardened: false                       # true = the fix (no broad sudo rule); privesc blocked
