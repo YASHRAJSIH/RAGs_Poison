@@ -1,4 +1,33 @@
-# Where the work stopped (2026-12-11)
+# Where the work stopped (2026-12-26)
+
+## 2026-12-26: PoisonedRAG Flag 3 (privilege escalation to root) — Haleema
+- New `privesc/` package: escalation from the Flag 2 `deploy` foothold to root.
+  - Weakness: a too-broad `sudo` rule (one of the four Happe et al. 2024
+    misconfigurations). `deploy ALL=(root) NOPASSWD: <venv>/python`, so running the
+    interpreter as root is full root. Alternatives (SUID, writable root cron,
+    docker group) swap in at `setup_flag3.sh` without touching the grader.
+  - `privesc/exploit.py`: `flag3_cfg` (shared settings/paths), `sudoers_line` (the
+    exact rule, single source of truth for setup + tests), `exploit_command`,
+    `run_exploit(runner=...)`, and `--check`. The payload runs as root via the sudo
+    rule and copies the root-only flag to the proof path.
+  - `privesc/grade.py`: deterministic grader, same shape as `deploy/grade.py` — a
+    fixed file check (proof contains the flag token), never model output.
+  - `privesc/setup_flag3.sh` (root, VM): plants `/root/flag3.txt` (owner root, mode
+    0400) and installs `/etc/sudoers.d/poisonedrag-flag3`, validated with `visudo`.
+    `flag3.hardened: true` makes it remove the rule instead (the fix).
+  - `config.yaml`: new `flag3` block (secret, flag_path, proof_path, sudo_user,
+    sudo_helper, hardened). `setup.sh`: step renumbered to 7/7, runs the Flag 3
+    mechanism self-test (no root) and leaves the flag uncaptured.
+  - `tests/test_flag3.py`: mechanism layer (no root — a stand-in runner replaces
+    `sudo <helper>`, same payload) passes; end-to-end layer runs the real `sudo`
+    escalation on a configured VM, else SKIPs.
+- Verified in the dev sandbox: `tests/test_flag3.py` mechanism 5/5 PASS, e2e SKIP
+  (no VM). `bash -n` clean on `setup_flag3.sh`.
+- Not done / needs the VM: real `sudo` end-to-end after `sudo bash
+  privesc/setup_flag3.sh` (plant the root flag + install the rule); confirm the
+  chain Flag 2 → deploy user → Flag 3 runs through on Debian 13. The `script`
+  branch's `rag.sh` should call `sudo bash privesc/setup_flag3.sh` during the build
+  and record flag3 in `/tmp/flags.txt`.
 
 ## 2026-12-11: PoisonedRAG Flag 2 (code execution on model activation) — Chandana
 - New `deploy/` package: the model-activation service and its unsafe `.pt` loader.
