@@ -6,12 +6,12 @@ set -euo pipefail
 cd "$(dirname "$0")"
 source scripts/env.sh
 
-echo "== 1/5 Python environment (.venv)"
+echo "== 1/6 Python environment (.venv)"
 [ -x "$PY" ] || python3 -m venv .venv
 .venv/bin/pip install -q --upgrade pip
 .venv/bin/pip install -q -r requirements.txt
 
-echo "== 2/5 Ollama runtime (tools/ollama, CPU only, about 80 MB)"
+echo "== 2/6 Ollama runtime (tools/ollama, CPU only, about 80 MB)"
 if [ ! -x "$OLLAMA" ]; then
   mkdir -p tools/ollama
   curl -fL --progress-bar https://ollama.com/download/ollama-linux-amd64.tar.zst \
@@ -19,21 +19,42 @@ if [ ! -x "$OLLAMA" ]; then
 fi
 "$OLLAMA" --version 2>/dev/null | tail -1 || true
 
-echo "== 3/5 LLM $MODEL (models/ollama, about 1 GB)"
+echo "== 3/6 LLM $MODEL (models/ollama, about 1 GB)"
 bash start.sh
 "$OLLAMA" pull "$MODEL"
 
-echo "== 4/5 Embedding model all-MiniLM-L6-v2 (models/embedding, about 80 MB)"
+echo "== 4/6 Embedding model all-MiniLM-L6-v2 (models/embedding, about 80 MB)"
 "$PY" -c "from rag.store import download_embedding_model; download_embedding_model()"
 
-echo "== 5/5 Vector database + retrieval test"
+echo "== 5/6 Vector database + retrieval test"
 "$PY" ingest.py --reset --seed
 "$PY" ingest.py data/pdf/gitlab_travel_expense_policy.pdf
 "$PY" tests/test_retrieval.py
+
+echo "== 6/6 Flag 2 deploy stage (seed the secret, build demo models, self-test)"
+# Write the deploy-only secret (the token the attacker must exfiltrate). On the VM
+# deploy/setup_flag2.sh (run as root by the build script) re-chowns it to the deploy
+# user with mode 0400. Here we just create it so the stage is testable right away.
+"$PY" - <<'PY'
+from rag.config import load_config
+from deploy.make_model import flag2_cfg
+from pathlib import Path
+f = flag2_cfg(load_config())
+Path(f["secret_path"]).parent.mkdir(parents=True, exist_ok=True)
+Path(f["secret_path"]).write_text(f["secret"], encoding="utf-8")
+print("  secret ->", f["secret_path"])
+PY
+mkdir -p deploy/models
+"$PY" -m deploy.make_model benign    deploy/models/benign.pt
+"$PY" -m deploy.make_model malicious deploy/models/malicious.pt    # demo attacker file
+"$PY" tests/test_flag2.py
+"$PY" -m deploy.grade --reset                                      # leave the flag uncaptured
 
 echo
 echo "Ready. From now on no internet is needed:"
 echo "  bash start.sh                     # start the local LLM server"
 echo "  .venv/bin/python ask.py           # ask questions"
 echo "  .venv/bin/python web.py           # or use the browser UI at http://127.0.0.1:5000"
+echo "  .venv/bin/python -m deploy.deploy deploy/models/malicious.pt   # Flag 2 demo"
+echo "  .venv/bin/python -m deploy.grade  # check Flag 2 (deploy/README.md for the walkthrough)"
 echo "  bash stop.sh                      # free the RAM when done"

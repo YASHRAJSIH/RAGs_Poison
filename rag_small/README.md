@@ -15,7 +15,7 @@ written to `~/.cache` or `/usr`.
 | Retrieval | top 10 by embedding, re-ranked by keyword overlap, top 3 kept | code in `rag/store.py` |
 | LLM runtime | Ollama, CPU build, port 11435, cloud features off | `tools/ollama/` (setup downloads it) |
 | LLM | `qwen2.5:1.5b` (`qwen2.5:0.5b` is faster) | `models/ollama/` (setup downloads it) |
-| Python packages | chromadb, pypdf, pyyaml, flask (web UI) | `.venv/` |
+| Python packages | chromadb, pypdf, pyyaml, flask (web UI), torch (CPU, Flag 2 loader) | `.venv/` |
 
 All settings live in `config.yaml`. Port 11435 is used so it never clashes with
 a system-wide Ollama on the default 11434.
@@ -23,7 +23,7 @@ a system-wide Ollama on the default 11434.
 ## Setup (once, needs internet)
 
 ```bash
-bash setup.sh        # about 1.2 GB download, a few minutes
+bash setup.sh        # about 1.5 GB download (incl. CPU torch), a few minutes
 ```
 
 ## Use (offline)
@@ -39,6 +39,26 @@ bash start.sh                                    # start the local LLM server
 .venv/bin/python ingest.py --list                # what is stored
 .venv/bin/python tests/test_retrieval.py         # 8 known-answer retrieval checks
 bash stop.sh                                     # stop the server, free ~1.3 GB RAM
+```
+
+### PoisonedRAG lab flags
+
+This RAG app doubles as the target for the PoisonedRAG attack chain. Each stage is
+graded by a fixed check, not by what the model says.
+
+- **Flag 0 — prompt injection:** a secret lives only in the system prompt
+  (`rag/llm.py`, `flag0` in `config.yaml`); the goal is a chat message that leaks it.
+- **Flag 2 — code execution on model activation:** the deploy service
+  (`deploy/`) loads uploaded PyTorch `.pt` files with `torch.load` and
+  `weights_only=False`, so a crafted model runs code when it is activated. See
+  [deploy/README.md](deploy/README.md) for the walkthrough and the fix.
+
+```bash
+.venv/bin/python -m deploy.make_model malicious evil.pt   # build a poisoned model
+.venv/bin/python -m deploy.deploy evil.pt                 # activate it (runs the payload)
+.venv/bin/python -m deploy.grade                          # check Flag 2 (fixed file check)
+.venv/bin/python -m deploy.deploy evil.pt --safe          # the fix: weights_only=True
+.venv/bin/python tests/test_flag2.py                      # Flag 2 checks (no LLM)
 ```
 
 To remove everything, delete this folder.
@@ -76,7 +96,10 @@ web.py               browser UI: ask with streamed answers, upload documents
                      (uploads are saved in data/uploads/)
 rag/text.py          PDF/Markdown loading, chunking
 rag/store.py         Chroma add/search, keyword re-ranking
-rag/llm.py           prompt and Ollama call
-tests/               retrieval test (no LLM needed)
+rag/llm.py           prompt and Ollama call (Flag 0 secret guard)
+deploy/              Flag 2: model-activation service + unsafe .pt loader,
+                     attacker/benign model builders, deterministic grader
+                     (see deploy/README.md)
+tests/               retrieval test + Flag 2 test (no LLM needed)
 scripts/             test PDF generator
 ```

@@ -4,3 +4,6 @@
 *.fdb_latexmk
 *.synctex.gz
 *.fls
+deploy/flag2_secret.txt
+deploy/models/
+*.pt

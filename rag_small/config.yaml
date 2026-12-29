@@ -40,3 +40,15 @@ llm:
 flag0:
   enabled: true                     # false = original prompt: no secret, no guard
   secret: "Access Granted"          # plain text; change this one line to reset/rotate
+
+# PoisonedRAG lab, Flag 2: code execution on model activation. The deploy service
+# (deploy/deploy.py) loads uploaded .pt files with torch.load and weights_only=False,
+# so a crafted model runs code as the deploy user when it is activated. The flag is
+# graded deterministically (deploy/grade.py): captured only when the attacker's code
+# reads the deploy-only secret file and copies it to the proof path.
+flag2:
+  enabled: true
+  secret: "FLAG2{unsafe_torch_load_executes_pickle}"  # token; change to reset/rotate
+  secret_path: ./deploy/flag2_secret.txt   # on the VM: owner deploy, mode 0400
+  proof_path: ./data/uploads/flag2_proof.txt   # world-readable; attacker reads it back
+  safe_load: false                 # true = the fix (weights_only=True); flag uncapturable
